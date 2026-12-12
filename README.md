@@ -54,6 +54,16 @@ err = idgfx.CopyFiles(idgfx.Core, "dist/gfx")      // the documents, skipped one
 - `CopyFiles` writes the skipped documents as well (`spinner`: its SMIL animation
   has to live inside the file), because a stylesheet may paint them as chrome.
 - `idgfx.Skip(reason, names...)` extends the set `Scan` leaves out.
+- **Only what `Compose` read can be painted.** A payload is a closed set: a name
+  that the build did not read is `missing` in the browser, it never falls back to
+  a file. That is what makes a host's own registry possible — and it is the
+  boundary to respect: a theme that keeps glyph *files* next to the framework set
+  (a CMS theme's `embeds/gfx/`, served by a `/gfx/:name` file route) must keep
+  them as images. Turning such a file into a trigger paints the composed shape of
+  that name, which is the **core** one when the theme's file only overrides it —
+  measured in this project's sites: `play`, `link` and `trash` differ between a
+  theme file and the core file of the same name. Triggers are for the framework's
+  own markup; theme art stays a file, with its own colour.
 
 
 ## The documents (`core/*.svg` and a project's own)
