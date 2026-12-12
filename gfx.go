@@ -626,6 +626,39 @@ func ScanFS(fsys fs.FS) (map[string]*Glyph, error) {
 	return out, nil
 }
 
+// ScanLoose converts every glyph of a directory that mixes glyph documents with
+// pictures — a theme's gfx/ that also holds logo.svg. A document the parser
+// rejects lands in the second map with its reason and is left out: a host's media
+// directory must not fail a build because it carries an image, and a payload must
+// not carry one. Scan and ScanFS stay the strict form for an authored glyph set,
+// where a broken document is the caller's error.
+func ScanLoose(fsys fs.FS) (map[string]*Glyph, map[string]error, error) {
+	files, err := fs.Glob(fsys, "*.svg")
+	if err != nil {
+		return nil, nil, err
+	}
+	sort.Strings(files)
+	out := make(map[string]*Glyph, len(files))
+	rejected := map[string]error{}
+	for _, file := range files {
+		name := strings.TrimSuffix(file, ".svg")
+		if _, skip := Skipped[name]; skip {
+			continue
+		}
+		src, err := fs.ReadFile(fsys, file)
+		if err != nil {
+			return nil, nil, err
+		}
+		g, err := Parse(name, src)
+		if err != nil {
+			rejected[name] = err
+			continue
+		}
+		out[name] = g
+	}
+	return out, rejected, nil
+}
+
 // Names lists the paintable glyph names of dir, sorted. It is the set a validator
 // checks `data-gfx="…"` against.
 func Names(dir string) ([]string, error) {

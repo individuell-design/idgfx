@@ -11,6 +11,41 @@ import (
 	"testing"
 )
 
+// TestScanLoose is the mixed directory: a glyph and a picture next to each other.
+// The glyph is painted, the picture is reported and left out - a host's media
+// directory must not fail because it carries an image.
+func TestScanLoose(t *testing.T) {
+	dir := t.TempDir()
+	glyph, err := os.ReadFile(filepath.Join("core", "gear.svg"))
+	if err != nil {
+		t.Fatalf("read fixture: %v", err)
+	}
+	picture := []byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M0 0h24v24H0z" fill="#000"/></svg>`)
+	if err := os.WriteFile(filepath.Join(dir, "gear.svg"), glyph, 0o644); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "logo.svg"), picture, 0o644); err != nil {
+		t.Fatalf("write: %v", err)
+	}
+	glyphs, rejected, err := ScanLoose(os.DirFS(dir))
+	if err != nil {
+		t.Fatalf("ScanLoose: %v", err)
+	}
+	if _, ok := glyphs["gear"]; !ok {
+		t.Fatalf("the glyph is missing: %v", NamesOf(glyphs))
+	}
+	if _, ok := glyphs["logo"]; ok {
+		t.Fatal("a picture must not be in the glyph set")
+	}
+	if _, ok := rejected["logo"]; !ok {
+		t.Fatalf("the picture is not reported: %v", rejected)
+	}
+	// The strict form still refuses the same directory: that gate stays.
+	if _, err := ScanFS(os.DirFS(dir)); err == nil {
+		t.Fatal("ScanFS accepted a directory with a picture")
+	}
+}
+
 // Core is the shipped set: every glyph is paintable except the skipped ones, and
 // the files are all there (the stylesheet's own chrome needs them).
 func TestCore(t *testing.T) {
