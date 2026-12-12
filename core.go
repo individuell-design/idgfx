@@ -93,6 +93,35 @@ func CoreFiles() ([]string, error) {
 	return files, nil
 }
 
+// Vendor copies the named core documents into dir - the operation that makes a
+// project's own set. The module is a copy source, never a build base: a host
+// materialises the documents it paints, reviews them, and composes from its own
+// directory (so two projects can never disagree about a drawing they did not
+// choose). A name the core does not have is an error; re-vendoring after a core
+// update overwrites, because that is the point of the call.
+func Vendor(names []string, dir string) error {
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	var missing []string
+	for _, name := range names {
+		file := name + ".svg"
+		data, err := fs.ReadFile(Core, file)
+		if err != nil {
+			missing = append(missing, name)
+			continue
+		}
+		if err := os.WriteFile(filepath.Join(dir, file), data, 0o644); err != nil {
+			return err
+		}
+	}
+	if len(missing) > 0 {
+		sort.Strings(missing)
+		return fmt.Errorf("unknown core glyphs: %s", strings.Join(missing, ", "))
+	}
+	return nil
+}
+
 // CopyFiles writes every glyph document of src into dir, including the ones Scan
 // skips: the files still serve the stylesheet's own chrome (a spinner drawn by
 // CSS needs its SMIL animation) and a host that writes a glyph as an image.

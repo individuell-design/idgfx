@@ -9,10 +9,10 @@ payload, **`src/js/idmods/gfx.js` in the idkit repository reads** it. A project 
 ships glyphs ships both the payload and the files.
 
 ```
-core/*.svg          # the framework set, embedded in this module
+core/*.svg          # the framework set: copy source for a project's own gfx/
 gfx.go, path.go     # document -> Glyph, path data in the shortest spelling
 split.go            # Glyph -> one payload line
-core.go             # Core, Compose, Subset, CopyFiles, Skip
+core.go             # Core, Vendor, Compose, Subset, CopyFiles, Skip
 LICENSE-lucide      # the notice of the set the documents come from
 ```
 
@@ -38,23 +38,38 @@ before drawing one:
 
 ## Using it in a project
 
-```go
-// build step of the project
-all, err := idgfx.Compose(idgfx.Core, "src/gfx")   // core + the project's own
-used, err := idgfx.Subset(all, names)              // what the project's pages name
-payload, err := idgfx.Encode(used)                 // -> gfx/glyphs.v1.txt
-err = idgfx.CopyFiles(idgfx.Core, "dist/gfx")      // the documents, skipped ones too
+A project owns the documents it paints. Materialise the set, review it, commit
+it - then compose from that directory. The core is a **copy source**, not a
+build base:
+
+```sh
+go run github.com/individuell-design/idgfx/cmd/vendor -dir src/gfx -all
 ```
 
+```go
+// build step of the project: the project's own directory, never the core
+all, err := idgfx.Scan("src/gfx")                 // or ScanFS(any fs.FS)
+used, err := idgfx.Subset(all, names)             // only what the pages name
+payload, err := idgfx.Encode(used)                // -> gfx/panel.txt, gfx/cms.txt, ...
+err = idgfx.CopyFiles(os.DirFS("src/gfx"), "dist/gfx")   // the documents, skipped ones too
+```
+
+- **The core is a copy source, not a build base.** `Compose(core, dir)` still
+  exists for a project that deliberately wants the framework set at build time;
+  it is not the default, and no first-party project composes it. A project that
+  vendored its set paints exactly what it reviewed.
 - **A project's own file wins** over a core file of the same name — that is how a
   host replaces a framework glyph without renaming it. A name the project adds is
   simply part of its set.
+- `Vendor` refuses a name the core does not have: re-vendoring is an explicit
+  act, and a typo must not leave a missing box.
 - `Subset` refuses a name that does not exist: a payload must never silently lose
   what a page asks for.
 - `CopyFiles` writes the skipped documents as well (`spinner`: its SMIL animation
   has to live inside the file), because a stylesheet may paint them as chrome.
 - `idgfx.Skip(reason, names...)` extends the set `Scan` leaves out.
-- **Only what `Compose` read can be painted.** A payload is a closed set: a name
+
+- **Only what `Scan`/`Compose` read can be painted.** A payload is a closed set: a name
   that the build did not read is `missing` in the browser, it never falls back to
   a file. That is what makes a host's own registry possible — and it is the reason
   a host that keeps glyph documents outside the composed directory must compose
