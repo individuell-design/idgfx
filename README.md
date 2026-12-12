@@ -56,14 +56,14 @@ err = idgfx.CopyFiles(idgfx.Core, "dist/gfx")      // the documents, skipped one
 - `idgfx.Skip(reason, names...)` extends the set `Scan` leaves out.
 - **Only what `Compose` read can be painted.** A payload is a closed set: a name
   that the build did not read is `missing` in the browser, it never falls back to
-  a file. That is what makes a host's own registry possible — and it is the
-  boundary to respect: a theme that keeps glyph *files* next to the framework set
-  (a CMS theme's `embeds/gfx/`, served by a `/gfx/:name` file route) must keep
-  them as images. Turning such a file into a trigger paints the composed shape of
-  that name, which is the **core** one when the theme's file only overrides it —
-  measured in this project's sites: `play`, `link` and `trash` differ between a
-  theme file and the core file of the same name. Triggers are for the framework's
-  own markup; theme art stays a file, with its own colour.
+  a file. That is what makes a host's own registry possible — and it is the reason
+  a host that keeps glyph documents outside the composed directory must compose
+  them too, not link them: a theme file that overrides a framework name
+  (`embeds/gfx/play.svg`, served by a `/gfx/:name` file route) is a *different
+  drawing* from the core one (measured: `play`, `link`, `trash`), so a trigger for
+  that name paints the core shape unless the composition read the theme's file.
+  `ScanLoose` exists for exactly that directory: it reads a gfx/ that also holds
+  pictures (`logo`, `wordmark`), reports them, and leaves them as files.
 
 
 ## The documents (`core/*.svg` and a project's own)
