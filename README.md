@@ -13,7 +13,28 @@ core/*.svg          # the framework set, embedded in this module
 gfx.go, path.go     # document -> Glyph, path data in the shortest spelling
 split.go            # Glyph -> one payload line
 core.go             # Core, Compose, Subset, CopyFiles, Skip
+LICENSE-lucide      # the notice of the set the documents come from
 ```
+
+## Where the documents come from
+
+The reference set is **[Lucide](https://lucide.dev/icons/)** — pick a glyph there
+before drawing one:
+
+- **Name = Lucide's name** (`arrow-down`, `folder-plus`, `external-link`): one
+  word, lowercase, kebab for a compound. The registry is a name table, so a
+  second spelling of the same icon is a second glyph.
+- **Grid = Lucide's grid**: 24×24 viewBox, 2px stroke, round cap and join, no
+  colour (`currentColor`). That is exactly the preset this package encodes
+  against, so a Lucide file drops in unchanged and a hand-drawn one is measured
+  on the same grid.
+- **The set is Lucide's ISC licence**, plus MIT for the icons Lucide inherited
+  from Feather. The notice ships verbatim in
+  [`LICENSE-lucide`](LICENSE-lucide) — keep it with any copy of `core/`.
+- A glyph Lucide does not have (`logo`, `spinner`, `panel`, `move-into`, …) is
+  drawn to the same grid and follows the same naming rule. A project's own file
+  wins over a core file of the same name, so a host can replace a framework
+  glyph without renaming it — and it never needs a second icon set next to it.
 
 ## Using it in a project
 
